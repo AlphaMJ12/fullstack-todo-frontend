@@ -23,9 +23,12 @@ function App() {
   async function fetchTasks() {
     try {
       setLoading(true);
-      const response = await fetch("http://127.0.0.1:8000/api/tasks/", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await fetch(
+        "https://fullstack-to-do-backend-ra22.onrender.com/api/tasks/",
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
       if (!response.ok) throw new Error("Failed to fetch");
       const data = await response.json();
       setTasks(data);
@@ -40,11 +43,14 @@ function App() {
     e.preventDefault();
     setError("");
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/token/", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
-      });
+      const response = await fetch(
+        "https://fullstack-to-do-backend-ra22.onrender.com/api/token/",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password }),
+        },
+      );
       const data = await response.json();
       if (response.ok) {
         localStorage.setItem("access_token", data.access);
@@ -62,21 +68,27 @@ function App() {
     e.preventDefault();
     setError("");
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/register/", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
-      });
+      const response = await fetch(
+        "https://fullstack-to-do-backend-ra22.onrender.com/api/register/",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password }),
+        },
+      );
       const data = await response.json();
       if (response.ok) {
         // Registration succeeded! Now log them in automatically.
         setIsRegistering(false);
         // Trigger login with same credentials
-        const loginResponse = await fetch("http://127.0.0.1:8000/api/token/", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ username, password }),
-        });
+        const loginResponse = await fetch(
+          "https://fullstack-to-do-backend-ra22.onrender.com/api/token/",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, password }),
+          },
+        );
         const loginData = await loginResponse.json();
         if (loginResponse.ok) {
           localStorage.setItem("access_token", loginData.access);
@@ -102,14 +114,17 @@ function App() {
     e.preventDefault();
     if (newTask.trim() === "") return;
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/tasks/", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+      const response = await fetch(
+        "https://fullstack-to-do-backend-ra22.onrender.com/api/tasks/",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ title: newTask, completed: false }),
         },
-        body: JSON.stringify({ title: newTask, completed: false }),
-      });
+      );
       if (response.ok) {
         setNewTask("");
         fetchTasks();
@@ -121,10 +136,13 @@ function App() {
 
   async function deleteTask(id) {
     try {
-      await fetch(`http://127.0.0.1:8000/api/tasks/${id}/`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      await fetch(
+        `https://fullstack-to-do-backend-ra22.onrender.com/api/tasks/${id}/`,
+        {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
       fetchTasks();
     } catch (err) {
       console.error("Failed to delete task");
@@ -133,17 +151,40 @@ function App() {
 
   async function toggleTask(task) {
     try {
-      await fetch(`http://127.0.0.1:8000/api/tasks/${task.id}/`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+      await fetch(
+        `https://fullstack-to-do-backend-ra22.onrender.com/api/tasks/${task.id}/`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ completed: !task.completed }),
         },
-        body: JSON.stringify({ completed: !task.completed }),
-      });
+      );
       fetchTasks();
     } catch (err) {
       console.error("Failed to update task");
+    }
+  }
+
+  async function clearCompleted() {
+    try {
+      const completedTasks = tasks.filter((task) => task.completed);
+      await Promise.all(
+        completedTasks.map((task) =>
+          fetch(
+            `https://fullstack-to-do-backend-ra22.onrender.com/api/tasks/${task.id}/`,
+            {
+              method: "DELETE",
+              headers: { Authorization: `Bearer ${token}` },
+            },
+          ),
+        ),
+      );
+      fetchTasks();
+    } catch (err) {
+      console.error("Failed to clear completed tasks");
     }
   }
 
@@ -209,24 +250,29 @@ function App() {
       {loading ? (
         <p className="loading-msg">Loading tasks...</p>
       ) : (
-        <ul className="task-list">
-          {tasks.map((task) => (
-            <li key={task.id} className="task-item">
-              <span
-                className={`task-text ${task.completed ? "completed" : ""}`}
-                onClick={() => toggleTask(task)}
-              >
-                {task.title}
-              </span>
-              <button
-                className="delete-btn"
-                onClick={() => deleteTask(task.id)}
-              >
-                ❌
-              </button>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="task-list">
+            {tasks.map((task) => (
+              <li key={task.id} className="task-item">
+                <span
+                  className={`task-text ${task.completed ? "completed" : ""}`}
+                  onClick={() => toggleTask(task)}
+                >
+                  {task.title}
+                </span>
+                <button
+                  className="delete-btn"
+                  onClick={() => deleteTask(task.id)}
+                >
+                  ❌
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button className="clear-btn" onClick={clearCompleted}>
+            Clear Completed
+          </button>
+        </>
       )}
     </div>
   );
