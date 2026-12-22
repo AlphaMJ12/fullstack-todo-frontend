@@ -1,6 +1,7 @@
-// trigger deploy
 import { useState, useEffect } from "react";
 import "./App.css";
+
+const API_URL = "https://fullstack-todo-backend-ra22.onrender.com";
 
 function App() {
   const [username, setUsername] = useState("");
@@ -10,7 +11,7 @@ function App() {
   );
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [isRegistering, setIsRegistering] = useState(false); // <-- Toggle Login/Signup
+  const [isRegistering, setIsRegistering] = useState(false);
 
   const [tasks, setTasks] = useState([]);
   const [newTask, setNewTask] = useState("");
@@ -24,12 +25,9 @@ function App() {
   async function fetchTasks() {
     try {
       setLoading(true);
-      const response = await fetch(
-        "https://fullstack-to-do-backend-ra22.onrender.com/api/tasks/",
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
+      const response = await fetch(`${API_URL}/api/tasks/`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
       if (!response.ok) throw new Error("Failed to fetch");
       const data = await response.json();
       setTasks(data);
@@ -44,14 +42,11 @@ function App() {
     e.preventDefault();
     setError("");
     try {
-      const response = await fetch(
-        "https://fullstack-to-do-backend-ra22.onrender.com/api/token/",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ username, password }),
-        },
-      );
+      const response = await fetch(`${API_URL}/api/token/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
       const data = await response.json();
       if (response.ok) {
         localStorage.setItem("access_token", data.access);
@@ -64,32 +59,23 @@ function App() {
     }
   }
 
-  // NEW: Handle Registration
   async function handleRegister(e) {
     e.preventDefault();
     setError("");
     try {
-      const response = await fetch(
-        "https://fullstack-to-do-backend-ra22.onrender.com/api/register/",
-        {
+      const response = await fetch(`${API_URL}/api/register/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await response.json();
+      if (response.ok) {
+        setIsRegistering(false);
+        const loginResponse = await fetch(`${API_URL}/api/token/`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ username, password }),
-        },
-      );
-      const data = await response.json();
-      if (response.ok) {
-        // Registration succeeded! Now log them in automatically.
-        setIsRegistering(false);
-        // Trigger login with same credentials
-        const loginResponse = await fetch(
-          "https://fullstack-to-do-backend-ra22.onrender.com/api/token/",
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username, password }),
-          },
-        );
+        });
         const loginData = await loginResponse.json();
         if (loginResponse.ok) {
           localStorage.setItem("access_token", loginData.access);
@@ -115,17 +101,14 @@ function App() {
     e.preventDefault();
     if (newTask.trim() === "") return;
     try {
-      const response = await fetch(
-        "https://fullstack-to-do-backend-ra22.onrender.com/api/tasks/",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ title: newTask, completed: false }),
+      const response = await fetch(`${API_URL}/api/tasks/`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
-      );
+        body: JSON.stringify({ title: newTask, completed: false }),
+      });
       if (response.ok) {
         setNewTask("");
         fetchTasks();
@@ -137,13 +120,10 @@ function App() {
 
   async function deleteTask(id) {
     try {
-      await fetch(
-        `https://fullstack-to-do-backend-ra22.onrender.com/api/tasks/${id}/`,
-        {
-          method: "DELETE",
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
+      await fetch(`${API_URL}/api/tasks/${id}/`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
       fetchTasks();
     } catch (err) {
       console.error("Failed to delete task");
@@ -152,17 +132,14 @@ function App() {
 
   async function toggleTask(task) {
     try {
-      await fetch(
-        `https://fullstack-to-do-backend-ra22.onrender.com/api/tasks/${task.id}/`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ completed: !task.completed }),
+      await fetch(`${API_URL}/api/tasks/${task.id}/`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
-      );
+        body: JSON.stringify({ completed: !task.completed }),
+      });
       fetchTasks();
     } catch (err) {
       console.error("Failed to update task");
@@ -174,22 +151,18 @@ function App() {
       const completedTasks = tasks.filter((task) => task.completed);
       await Promise.all(
         completedTasks.map((task) =>
-          fetch(
-            `https://fullstack-to-do-backend-ra22.onrender.com/api/tasks/${task.id}/`,
-            {
-              method: "DELETE",
-              headers: { Authorization: `Bearer ${token}` },
-            },
-          ),
+          fetch(`${API_URL}/api/tasks/${task.id}/`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${token}` },
+          }),
         ),
       );
       fetchTasks();
     } catch (err) {
-      console.error("Failed to clear completed tasks");
+      setError("Failed to clear completed tasks.");
     }
   }
 
-  // Login / Register Screen
   if (!token) {
     return (
       <div className="app-container">
@@ -231,7 +204,6 @@ function App() {
     );
   }
 
-  // To-Do Screen
   return (
     <div className="app-container">
       <h1>My To-Do List</h1>
